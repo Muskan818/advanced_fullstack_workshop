@@ -1,33 +1,86 @@
+
 @extends('layouts.app')
+
 @section('title', 'Students')
+
 @section('content')
-<h1>Students</h1>
-<a href="{{ route('students.create') }}">Create Student</a>
+<div class="space-y-6">
 
-<div class="form-group">
-    <label for="student-search">Search Students</label>
-    <input type="search" id="student-search" placeholder="Search students...">
-</div>
+    {{-- Header --}}
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <h1 class="page-heading">Student Management</h1>
+            <p class="page-subtitle">
+                Manage, search and organize registered students.
+            </p>
+        </div>
 
-<table border="1" cellpadding="10">
-    <thead>
-        <tr>
-            <th>ID</th>
-            <th>Name</th>
-            <th>Email</th>
-            <th>Phone</th>
-            <th>Actions</th>
-        </tr>
-    </thead>
-    <tbody id="student-table-body">
-        {{-- Students will be loaded using Fetch API --}}
-    </tbody>
-</table>
+        <a href="{{ route('students.create') }}" class="btn-primary">
+            + Register New Student
+        </a>
+    </div>
 
-<div id="student-pagination">
-    <button type="button" id="student-previous" disabled>Previous</button>
-    <span id="student-page">Page 1</span>
-    <button type="button" id="student-next">Next</button>
+    {{-- Student Table --}}
+    <div class="content-card">
+
+        <div class="mb-6">
+            <label for="student-search" class="form-label">
+                Search Students
+            </label>
+
+            <input type="search"
+                   id="student-search"
+                   placeholder="Search students..."
+                   class="form-input max-w-md">
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Student Name</th>
+                        <th>Email</th>
+                        <th>Phone</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody id="student-table-body">
+                    <tr>
+                        <td colspan="5" class="text-center py-8 text-slate-500">
+                            Loading students...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        {{-- Pagination --}}
+        <div id="student-pagination"
+             class="flex flex-wrap items-center justify-between gap-3 mt-6 pt-5 border-t border-slate-200">
+
+            <span id="student-page" class="text-sm text-slate-600">
+                Page 1
+            </span>
+
+            <div class="flex gap-2">
+                <button type="button"
+                        id="student-previous"
+                        disabled
+                        class="btn-secondary disabled:opacity-50 disabled:cursor-not-allowed">
+                    Previous
+                </button>
+
+                <button type="button"
+                        id="student-next"
+                        class="btn-secondary disabled:opacity-50 disabled:cursor-not-allowed">
+                    Next
+                </button>
+            </div>
+        </div>
+
+    </div>
 </div>
 
 <script>
@@ -52,55 +105,88 @@ function escapeHtml(value) {
 }
 
 function renderStudents(data) {
-    let studentTableRows = '';
-
     if (!Array.isArray(data.students) || data.students.length === 0) {
         return `
             <tr>
-                <td colspan="5">No students found.</td>
+                <td colspan="5" class="text-center py-8 text-slate-500">
+                    No students found.
+                </td>
             </tr>
         `;
     }
 
-    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
+    const csrfToken = document.querySelector(
+        'meta[name="csrf-token"]'
+    )?.getAttribute('content') ?? '';
 
-    data.students.forEach(student => {
-        studentTableRows += `
+    return data.students.map(student => {
+        const id = encodeURIComponent(student.id);
+
+        return `
             <tr>
                 <td>${escapeHtml(student.id)}</td>
-                <td>${escapeHtml(student.name)}</td>
+
+                <td class="font-semibold text-slate-800">
+                    ${escapeHtml(student.name)}
+                </td>
+
                 <td>${escapeHtml(student.email)}</td>
-                <td>${escapeHtml(student.phone)}</td>
-                <td>
-                    <a href="/students/${encodeURIComponent(student.id)}">View</a>
-                    <a href="/students/${encodeURIComponent(student.id)}/edit">Edit</a>
-                    <form action="/students/${encodeURIComponent(student.id)}" method="POST" style="display:inline" onsubmit="return confirm('Are you sure you want to delete this record?')">
-                        <input type="hidden" name="_token" value="${escapeHtml(csrfToken)}" autocomplete="off">
-                        <input type="hidden" name="_method" value="DELETE">
-                        <button type="submit">Delete</button>
+
+                <td>${escapeHtml(student.phone || 'N/A')}</td>
+
+                <td class="whitespace-nowrap">
+                    <a href="/students/${id}" class="action-link">
+                        View
+                    </a>
+
+                    <a href="/students/${id}/edit"
+                       class="action-link ml-2">
+                        Edit
+                    </a>
+
+                    <form action="/students/${id}"
+                          method="POST"
+                          class="inline"
+                          onsubmit="return confirm('Are you sure you want to delete this student?')">
+
+                        <input type="hidden"
+                               name="_token"
+                               value="${escapeHtml(csrfToken)}">
+
+                        <input type="hidden"
+                               name="_method"
+                               value="DELETE">
+
+                        <button type="submit" class="btn-danger ml-2">
+                            Delete
+                        </button>
                     </form>
                 </td>
             </tr>
         `;
-    });
-
-    return studentTableRows;
+    }).join('');
 }
 
 function updateStudentPagination(currentPage, lastPage) {
     previousButton.disabled = currentPage <= 1;
     nextButton.disabled = currentPage >= lastPage;
-    pageLabel.textContent = `Page ${currentPage}`;
+
+    pageLabel.textContent = `Page ${currentPage} of ${lastPage}`;
 }
 
 async function loadStudents(page = 1) {
     if (studentController) {
         studentController.abort();
     }
+
     studentController = new AbortController();
 
     const search = studentSearchInput.value.trim();
-    const params = new URLSearchParams({ page: String(page) });
+
+    const params = new URLSearchParams({
+        page: String(page)
+    });
+
     if (search !== '') {
         params.set('search', search);
     }
@@ -123,17 +209,27 @@ async function loadStudents(page = 1) {
         const data = await response.json();
 
         studentTableBody.innerHTML = renderStudents(data);
+
         currentStudentPage = Number(data.current_page) || 1;
         lastStudentPage = Number(data.last_page) || 1;
-        updateStudentPagination(currentStudentPage, lastStudentPage);
+
+        updateStudentPagination(
+            currentStudentPage,
+            lastStudentPage
+        );
+
     } catch (error) {
         if (error.name === 'AbortError') {
             return;
         }
+
         console.error('Failed to load students:', error);
+
         studentTableBody.innerHTML = `
             <tr>
-                <td colspan="5">Unable to load students. Please try again.</td>
+                <td colspan="5" class="text-center py-8 text-red-600">
+                    Unable to load students. Please try again.
+                </td>
             </tr>
         `;
     }
@@ -157,6 +253,7 @@ previousButton.addEventListener('click', function () {
 
 studentSearchInput.addEventListener('input', function () {
     clearTimeout(studentSearchTimeout);
+
     studentSearchTimeout = setTimeout(() => {
         loadStudents(1);
     }, 300);
