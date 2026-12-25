@@ -1,59 +1,73 @@
-<!DOCTYPE html>
-<html>
 
-<head>
-    <title>Edit Student</title>
-</head>
+@extends('layouts.app')
 
-<body>
-    <h1>Edit Student</h1>
-    @if($errors->any())
+@section('title', 'Edit Student')
+
+@section('content')
+<div class="max-w-3xl mx-auto space-y-6">
+
     <div>
-        <h3>Please fix the following errors:</h3>
-        <ul>
-            @foreach($errors->all() as $error)
-            <li>{{ $error }}</li>
-            @endforeach
-        </ul>
+        <h1 class="page-heading">Edit Student</h1>
+        <p class="page-subtitle">
+            Update information for {{ $student->name }}.
+        </p>
     </div>
-    @endif
-    <form action="{{ route('students.update', $student->id) }}" method="POST">
-        @csrf
-        @method('PUT')
-        <div>
-            <label for="name">Name</label>
-            <input type="text" id="name" name="name" value="{{ old('name', $student->name) }}">
-        </div>
-        <br>
-        <div>
-            <label for="email">Email</label>
-            <input type="email" id="email" name="email" value="{{ old('email', $student->email) }}">
-        </div>
-        <br>
-        <div>
-            <label for="phone">Phone</label>
-            <input type="text" id="phone" name="phone" value="{{ old('phone', $student->phone) }}">
-        </div>
-        <br>
-        <div>
-            <label for="address">Address</label>
-            <textarea id="address" name="address">{{ old('address', $student->address) }}</textarea>
-        </div>
-        <br>
-        <div>
-            <label for="date_of_birth">Date of Birth</label>
-            <input type="date" id="date_of_birth" name="date_of_birth"
-                value="{{ old('date_of_birth', $student->date_of_birth?->format('Y-m-d')) }}">
-        </div>
-        <br>
-        <button type="submit">
-            Update Student
-        </button>
-    </form>
-    <br>
-    <a href="{{ route('students.index') }}">
-        Back to Students
-    </a>
-</body>
 
-</html>
+    <div class="content-card">
+        @include('layouts.errors')
+
+        <form action="{{ route('students.update', $student->id) }}"
+              method="POST" class="space-y-5">
+
+            @csrf
+            @method('PUT')
+
+            <div>
+                <label for="name" class="form-label">Full Name</label>
+                <input type="text" id="name" name="name"
+                       value="{{ old('name', $student->name) }}"
+                       class="form-input">
+            </div>
+
+            <div>
+                <label for="email" class="form-label">Email Address</label>
+                <input type="email" id="email" name="email"
+                       value="{{ old('email', $student->email) }}"
+                       class="form-input">
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div>
+                    <label for="phone" class="form-label">Phone Number</label>
+                    <input type="text" id="phone" name="phone"
+                           value="{{ old('phone', $student->phone) }}"
+                           class="form-input">
+                </div>
+
+                <div>
+                    <label for="date_of_birth" class="form-label">Date of Birth</label>
+                    <input type="date" id="date_of_birth" name="date_of_birth"
+                           value="{{ old('date_of_birth', $student->date_of_birth?->format('Y-m-d')) }}"
+                           class="form-input">
+                </div>
+            </div>
+
+            <div>
+                <label for="address" class="form-label">Address</label>
+                <textarea id="address" name="address" rows="4"
+                          class="form-input">{{ old('address', $student->address) }}</textarea>
+            </div>
+
+            <div class="flex flex-col-reverse sm:flex-row justify-end gap-3 pt-5 border-t border-slate-200">
+                <a href="{{ route('students.index') }}" class="btn-secondary">
+                    Cancel
+                </a>
+
+                <button type="submit" class="btn-primary">
+                    Update Student
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+@endsection
